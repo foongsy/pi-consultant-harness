@@ -15,7 +15,8 @@
 	},
 	"sideEffects": false,
 	"files": [
-		"dist"
+		"dist",
+		"seed"
 	],
 	"scripts": {
 		"clean": "node ../../scripts/package-files.mjs clean dist",
