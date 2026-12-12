@@ -184,6 +184,9 @@
 			"@earendil-works/pi-coding-agent/*": [
 				"../../../packages/coding-agent/src/*"
 			],
+			"@earendil-works/pi-consultant-harness": [
+				"../../../packages/consultant-harness/src/index.ts"
+			],
 			"typebox": [
 				"../../../node_modules/typebox"
 			],
