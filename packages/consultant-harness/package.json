@@ -2,7 +2,7 @@
 	"name": "@earendil-works/pi-consultant-harness",
 	"version": "1.10.0",
 	"private": true,
-	"description": "Preloaded technology-consulting harness for Pi. Isolated from core so upstream sync stays a small wiring diff.",
+	"description": "Preloaded technology-consulting harness for Pi: CRM, MEDDPICC, and proposals. Isolated from core so upstream sync stays a small wiring diff.",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
