@@ -249,7 +249,8 @@ export function hasKey(entries: readonly YamlEntry[], key: string): boolean {
 	return mappingValue(entries, key) !== undefined;
 }
 
-function isDateTime(value: string): boolean {
+/** True when `value` is an ISO date or date-time the record schema accepts. */
+export function isDateTime(value: string): boolean {
 	const match = DATE_TIME.exec(value);
 	if (!match) return false;
 	const month = Number(match[2]);

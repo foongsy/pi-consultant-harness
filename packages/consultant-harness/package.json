@@ -16,6 +16,7 @@
 	"sideEffects": false,
 	"files": [
 		"dist",
+		"resources",
 		"seed"
 	],
 	"scripts": {

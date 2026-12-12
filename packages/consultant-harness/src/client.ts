@@ -139,6 +139,26 @@ export function parseClient(markdown: string): Result<ClientDocument> {
 	return { ok: true, value: document };
 }
 
+/** Action items still open, in meeting order. An item with no status counts as open. */
+export function openActionItems(client: ClientDocument): ActionItem[] {
+	const items: ActionItem[] = [];
+	for (const meeting of client.meetings ?? []) {
+		for (const item of meeting.actionItems ?? []) {
+			if (item.status === undefined || item.status === "open") items.push(item);
+		}
+	}
+	return items;
+}
+
+/** One line for an action item, including owner and due date when they are set. */
+export function formatActionItem(item: ActionItem): string {
+	const extras: string[] = [];
+	if (item.owner !== undefined) extras.push(item.owner);
+	if (item.due !== undefined) extras.push(`due ${item.due}`);
+	if (extras.length === 0) return item.text;
+	return `${item.text} (${extras.join(", ")})`;
+}
+
 /** Serialize a client. The markdown body is preserved, including sections this schema does not own. */
 export function serializeClient(document: ClientDocument): string {
 	const entries: YamlEntry[] = [];
