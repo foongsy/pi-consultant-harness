@@ -50,6 +50,7 @@ export default defineConfig({
 			"packages/chord",
 			"packages/codemode",
 			"packages/coding-agent",
+			"packages/consultant-harness",
 			"packages/env",
 			"packages/mcp",
 			"packages/schema",

@@ -305,6 +305,7 @@ async function runBuild(bundle) {
 				"packages/ai",
 				"--workspace",
 				"packages/agent",
+				"packages/consultant-harness",
 			],
 		},
 		{

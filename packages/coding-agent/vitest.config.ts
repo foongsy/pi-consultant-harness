@@ -1,5 +1,8 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig, mergeConfig } from "vitest/config";
 import baseConfig, { workspaceSourcePaths } from "../../vitest.base.ts";
+
+const consultantHarnessIndex = fileURLToPath(new URL("../consultant-harness/src/index.ts", import.meta.url));
 
 export default mergeConfig(
 	baseConfig,
@@ -27,6 +30,7 @@ export default mergeConfig(
 				{ find: /^@mariozechner\/pi-ai\/oauth$/, replacement: workspaceSourcePaths.aiOAuth },
 				{ find: /^@mariozechner\/pi-agent-core$/, replacement: workspaceSourcePaths.agentIndex },
 				{ find: /^@mariozechner\/pi-tui$/, replacement: workspaceSourcePaths.tuiIndex },
+				{ find: /^@earendil-works\/pi-consultant-harness$/, replacement: consultantHarnessIndex },
 			],
 		},
 	}),

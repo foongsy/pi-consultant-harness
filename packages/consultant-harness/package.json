@@ -1,0 +1,37 @@
+{
+	"name": "@earendil-works/pi-consultant-harness",
+	"version": "1.10.0",
+	"private": true,
+	"description": "Preloaded technology-consulting harness for Pi. Isolated from core so upstream sync stays a small wiring diff.",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"source": "./src/index.ts",
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"sideEffects": false,
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"clean": "node ../../scripts/package-files.mjs clean dist",
+		"build": "tsc -p tsconfig.build.json",
+		"test": "vitest --run"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/foongsy/pi-consultant-harness.git",
+		"directory": "packages/consultant-harness"
+	},
+	"engines": {
+		"node": ">=22.19.0"
+	},
+	"devDependencies": {
+		"vitest": "4.1.12"
+	}
+}

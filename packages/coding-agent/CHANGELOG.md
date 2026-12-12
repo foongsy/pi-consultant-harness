@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Preloaded the consultant harness (`builtin:consultant`, package `@earendil-works/pi-consultant-harness`) and its `/consultant-status` command. The command records a session entry in every mode and updates the status bar only when a UI is available
+
 ## [1.10.0] - 2026-12-11
 
 ### New Features
