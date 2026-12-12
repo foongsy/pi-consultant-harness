@@ -7,6 +7,7 @@ import {
 	CONSULTANT_CLIENT_COMMAND,
 	CONSULTANT_CONTEXT_ENTRY,
 	CONSULTANT_OPP_COMMAND,
+	CONSULTANT_PROPOSAL_COMMAND,
 	CONSULTANT_STATUS_KEY,
 	type ConsultantCommandContext,
 	type ConsultantExtensionApi,
@@ -341,6 +342,11 @@ describe("argument completions", () => {
 		).toBe("new grid --client acme");
 		expect(completeClientArguments("new acme --act", [])?.[0]?.label).toBe("--activate");
 		expect(completeClientArguments("nope", [])).toBeNull();
+		const proposal = (await completions(installed, CONSULTANT_PROPOSAL_COMMAND, "")).map((item) => item.label);
+		expect(proposal).toEqual(["draft", "review", "export"]);
+		const drafted = await completions(installed, CONSULTANT_PROPOSAL_COMMAND, "draft ");
+		expect(drafted.map((item) => item.label)).toContain("helios-oms-proposal");
+		expect(drafted.map((item) => item.label)).toContain("helios-oms");
 	});
 });
 
@@ -362,5 +368,17 @@ describe("resources_discover", () => {
 		const prompt = readFileSync(join(result.promptPaths?.[0] ?? "", "client-brief.md"), "utf8");
 		expect(skill).toContain("name: meddpicc-qualify");
 		expect(prompt).toContain("description:");
+		expect(readFileSync(join(result.skillPaths?.[0] ?? "", "proposal-draft", "SKILL.md"), "utf8")).toContain(
+			"name: proposal-draft",
+		);
+		expect(readFileSync(join(result.skillPaths?.[0] ?? "", "proposal-review", "SKILL.md"), "utf8")).toContain(
+			"name: proposal-review",
+		);
+		expect(readFileSync(join(result.promptPaths?.[0] ?? "", "proposal-draft.md"), "utf8")).toContain(
+			"/proposal draft",
+		);
+		expect(readFileSync(join(result.promptPaths?.[0] ?? "", "proposal-review.md"), "utf8")).toContain(
+			"/proposal review",
+		);
 	});
 });

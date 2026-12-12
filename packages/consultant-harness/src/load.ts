@@ -8,6 +8,7 @@ import type { RecordKind, WorkspaceRecord } from "./document.ts";
 import { listRecordFiles, RECORD_DIRECTORIES, readRecordFile, recordRelativePath } from "./document.ts";
 import { isSlug } from "./fields.ts";
 import type { OpportunityDocument } from "./opportunity.ts";
+import type { ProposalDocument } from "./proposal.ts";
 import type { Result } from "./result.ts";
 
 /** A record file, or why it could not be used. */
@@ -55,6 +56,16 @@ export function loadOpportunityFile(root: string, slug: string): RecordLoad<Oppo
 	return { kind: "ok", document: loaded.document };
 }
 
+/** Read `proposals/<slug>.md`. A bad slug, a missing file, or a failed parse is a result. */
+export function loadProposalFile(root: string, slug: string): RecordLoad<ProposalDocument> {
+	const loaded = loadAny(root, "proposal", slug);
+	if (loaded.kind !== "ok") return loaded;
+	if (loaded.document.kind !== "proposal") {
+		return { kind: "invalid", path: loaded.path, message: "expected a proposal record" };
+	}
+	return { kind: "ok", document: loaded.document };
+}
+
 /** Slugs of `clients/*.md`, skipping names that are not slugs. An unreadable directory yields none. */
 export function listClientSlugs(root: string): string[] {
 	return listSlugs(root, "client");
@@ -63,6 +74,11 @@ export function listClientSlugs(root: string): string[] {
 /** Slugs of `opportunities/*.md`, skipping names that are not slugs. An unreadable directory yields none. */
 export function listOpportunitySlugs(root: string): string[] {
 	return listSlugs(root, "opportunity");
+}
+
+/** Slugs of `proposals/*.md`, skipping names that are not slugs. An unreadable directory yields none. */
+export function listProposalSlugs(root: string): string[] {
+	return listSlugs(root, "proposal");
 }
 
 /** Readable opportunities, plus one line for each file that could not be used. */

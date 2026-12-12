@@ -34,6 +34,7 @@ import {
 import { completeOpportunityArguments, runOpportunityCommand } from "./opportunity-command.ts";
 import type { CommandOutcome } from "./outcome.ts";
 import { runPipelineCommand } from "./pipeline.ts";
+import { completeProposalArguments, runProposalCommand } from "./proposal-command.ts";
 import { consultantResources } from "./resources.ts";
 import { CONSULTANT_CONTEXT_SECTION } from "./turn-context.ts";
 import { type ScaffoldReport, scaffoldWorkspace } from "./workspace.ts";
@@ -58,6 +59,9 @@ export const CONSULTANT_OPP_COMMAND = "opp";
 
 /** Slash command for the opportunity overview. Invoked as `/pipeline`. */
 export const CONSULTANT_PIPELINE_COMMAND = "pipeline";
+
+/** Slash command for proposals. Invoked as `/proposal`. */
+export const CONSULTANT_PROPOSAL_COMMAND = "proposal";
 
 /** Footer status key set when a dialog-capable UI is available. */
 export const CONSULTANT_STATUS_KEY = "consultant";
@@ -325,6 +329,23 @@ export function createConsultantExtension(): (pi: ConsultantExtensionApi) => voi
 			handler: async (args, ctx) => {
 				workspaceRoot = ctx.cwd;
 				present(pi, ctx, state, runPipelineCommand(ctx.cwd, args), (next) => {
+					state = next;
+				});
+			},
+		});
+
+		pi.registerCommand(CONSULTANT_PROPOSAL_COMMAND, {
+			description: "Draft, red-team, or export a proposal",
+			getArgumentCompletions: (prefix) => {
+				const slugs =
+					workspaceRoot === undefined
+						? { clients: [], opportunities: [], proposals: [] }
+						: workspaceSlugs(workspaceRoot);
+				return completeProposalArguments(prefix, slugs);
+			},
+			handler: async (args, ctx) => {
+				workspaceRoot = ctx.cwd;
+				present(pi, ctx, state, runProposalCommand(ctx.cwd, state, args), (next) => {
 					state = next;
 				});
 			},

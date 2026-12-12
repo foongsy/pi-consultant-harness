@@ -7,6 +7,7 @@ import { isSlug } from "./fields.ts";
 import {
 	listClientSlugs,
 	listOpportunitySlugs,
+	listProposalSlugs,
 	loadClientFile,
 	loadMessage,
 	loadOpportunityFile,
@@ -141,9 +142,13 @@ export function completeWorkspaceArguments(prefix: string): ContextCompletion[] 
 	return items.length > 0 ? items : null;
 }
 
-/** Client and opportunity slugs currently on disk, for argument completion. */
-export function workspaceSlugs(root: string): { clients: string[]; opportunities: string[] } {
-	return { clients: listClientSlugs(root), opportunities: listOpportunitySlugs(root) };
+/** Client, opportunity, and proposal slugs currently on disk, for argument completion. */
+export function workspaceSlugs(root: string): { clients: string[]; opportunities: string[]; proposals: string[] } {
+	return {
+		clients: listClientSlugs(root),
+		opportunities: listOpportunitySlugs(root),
+		proposals: listProposalSlugs(root),
+	};
 }
 
 /**

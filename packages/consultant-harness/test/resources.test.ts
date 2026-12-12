@@ -40,9 +40,13 @@ describe("bundled skills and prompts", () => {
 			"prompts/client-brief.md",
 			"prompts/client-log.md",
 			"prompts/meddpicc-qualify.md",
+			"prompts/proposal-draft.md",
+			"prompts/proposal-review.md",
 			"skills/client-brief/SKILL.md",
 			"skills/client-log/SKILL.md",
 			"skills/meddpicc-qualify/SKILL.md",
+			"skills/proposal-draft/SKILL.md",
+			"skills/proposal-review/SKILL.md",
 		]);
 		expect(listEmbeddedResources()).toEqual(disk);
 		for (const file of disk) {

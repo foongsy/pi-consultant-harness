@@ -1,6 +1,6 @@
 /**
  * Consultant harness: the preloaded extension for the local workspace, active context,
- * CRM commands, and MEDDPICC qualification.
+ * CRM commands, MEDDPICC qualification, and proposals.
  */
 
 export type {
@@ -58,6 +58,7 @@ export {
 	CONSULTANT_EXTENSION_NAME,
 	CONSULTANT_OPP_COMMAND,
 	CONSULTANT_PIPELINE_COMMAND,
+	CONSULTANT_PROPOSAL_COMMAND,
 	CONSULTANT_STATUS_COMMAND,
 	CONSULTANT_STATUS_ENTRY,
 	CONSULTANT_STATUS_KEY,
