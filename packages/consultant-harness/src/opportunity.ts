@@ -188,6 +188,28 @@ export function listMeddpiccGaps(assessment: MeddpiccAssessment | undefined): Me
 	return gaps;
 }
 
+/** Copy `assessment` with one element set to `field`. Other elements stay as they were. */
+export function withMeddpiccField(
+	assessment: MeddpiccAssessment | undefined,
+	element: MeddpiccElement,
+	field: MeddpiccField,
+): MeddpiccAssessment {
+	const next: MeddpiccAssessment = {};
+	for (const name of MEDDPICC_ELEMENTS) {
+		const current = name === element ? field : meddpiccField(assessment, name);
+		if (current) assignField(next, name, current);
+	}
+	if (assessment?.extra && assessment.extra.length > 0) next.extra = assessment.extra;
+	return next;
+}
+
+/** `USD 1800000`, a bare number, a currency code, or `-` when neither is set. */
+export function formatOpportunityValue(document: OpportunityDocument): string {
+	if (document.estimatedValue === undefined) return document.currency ?? "-";
+	if (document.currency === undefined) return String(document.estimatedValue);
+	return `${document.currency} ${document.estimatedValue}`;
+}
+
 /** The field for one element, if it was assessed. */
 export function meddpiccField(
 	assessment: MeddpiccAssessment | undefined,

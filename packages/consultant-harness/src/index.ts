@@ -1,6 +1,6 @@
 /**
- * Consultant harness: the preloaded `/consultant-status` extension, plus the local
- * workspace of clients, opportunities, and proposals.
+ * Consultant harness: the preloaded extension for the local workspace, active context,
+ * CRM commands, and MEDDPICC qualification.
  */
 
 export type {
@@ -15,8 +15,10 @@ export type {
 } from "./client.ts";
 export {
 	ACTION_ITEM_STATUSES,
+	formatActionItem,
 	INFLUENCE_LEVELS,
 	MEETING_KINDS,
+	openActionItems,
 	parseClient,
 	STANCES,
 	serializeClient,
@@ -45,12 +47,17 @@ export type {
 	ConsultantCommandContext,
 	ConsultantExtensionApi,
 	ConsultantExtensionContext,
+	ConsultantResourcesDiscoverEvent,
+	ConsultantResourcesDiscoverResult,
 	ConsultantSessionStartEvent,
 	ConsultantSessionTreeEvent,
 } from "./extension.ts";
 export {
+	CONSULTANT_CLIENT_COMMAND,
 	CONSULTANT_CONTEXT_COMMAND,
 	CONSULTANT_EXTENSION_NAME,
+	CONSULTANT_OPP_COMMAND,
+	CONSULTANT_PIPELINE_COMMAND,
 	CONSULTANT_STATUS_COMMAND,
 	CONSULTANT_STATUS_ENTRY,
 	CONSULTANT_STATUS_KEY,
@@ -59,6 +66,7 @@ export {
 	CONSULTANT_WORKSPACE_COMMAND,
 	createConsultantExtension,
 } from "./extension.ts";
+export { loadOpportunities } from "./load.ts";
 export type { MarkdownBody, MarkdownSection } from "./markdown.ts";
 export {
 	composeMarkdown,
@@ -78,6 +86,7 @@ export type {
 	OpportunityStage,
 } from "./opportunity.ts";
 export {
+	formatOpportunityValue,
 	listMeddpiccGaps,
 	MEDDPICC_ELEMENTS,
 	MEDDPICC_STATUSES,
@@ -85,6 +94,7 @@ export {
 	OPPORTUNITY_STAGES,
 	parseOpportunity,
 	serializeOpportunity,
+	withMeddpiccField,
 } from "./opportunity.ts";
 export type { ProposalDocument, ProposalSectionTitle, ProposalStatus } from "./proposal.ts";
 export {
@@ -96,6 +106,17 @@ export {
 	proposalReviewNotes,
 	serializeProposal,
 } from "./proposal.ts";
+export type { MeddpiccElementScore, MeddpiccFieldPatch, MeddpiccReadiness, MeddpiccScoreReport } from "./qualify.ts";
+export {
+	applyMeddpiccUpdates,
+	formatMeddpiccGaps,
+	formatMeddpiccReadiness,
+	MEDDPICC_SCORE_MAX,
+	meddpiccDiscoveryQuestion,
+	scoreMeddpicc,
+} from "./qualify.ts";
+export type { ConsultantResources } from "./resources.ts";
+export { consultantResources, listEmbeddedResources } from "./resources.ts";
 export type { FieldIssue, Result } from "./result.ts";
 export type { SeedFile } from "./seed.ts";
 export { listSeedFiles, readSeedFile } from "./seed.ts";

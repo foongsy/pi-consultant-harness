@@ -10,6 +10,7 @@
  * every provider call inside the run, including tool continuations.
  */
 
+import { completeClientArguments, runClientCommand } from "./client-command.ts";
 import {
 	type ActiveContextState,
 	CONSULTANT_CONTEXT_ENTRY,
@@ -30,6 +31,10 @@ import {
 	selectOpportunity,
 	workspaceSlugs,
 } from "./context.ts";
+import { completeOpportunityArguments, runOpportunityCommand } from "./opportunity-command.ts";
+import type { CommandOutcome } from "./outcome.ts";
+import { runPipelineCommand } from "./pipeline.ts";
+import { consultantResources } from "./resources.ts";
 import { CONSULTANT_CONTEXT_SECTION } from "./turn-context.ts";
 import { type ScaffoldReport, scaffoldWorkspace } from "./workspace.ts";
 
@@ -44,6 +49,15 @@ export const CONSULTANT_CONTEXT_COMMAND = "context";
 
 /** Slash command that creates the local workspace. Invoked as `/workspace`. */
 export const CONSULTANT_WORKSPACE_COMMAND = "workspace";
+
+/** Slash command for client records. Invoked as `/client`. */
+export const CONSULTANT_CLIENT_COMMAND = "client";
+
+/** Slash command for opportunities. Invoked as `/opp`. */
+export const CONSULTANT_OPP_COMMAND = "opp";
+
+/** Slash command for the opportunity overview. Invoked as `/pipeline`. */
+export const CONSULTANT_PIPELINE_COMMAND = "pipeline";
 
 /** Footer status key set when a dialog-capable UI is available. */
 export const CONSULTANT_STATUS_KEY = "consultant";
@@ -110,6 +124,19 @@ export interface ConsultantBeforeAgentEvent {
 	};
 }
 
+/** `resources_discover` asks for skill and prompt directories. `reason` is startup or reload. */
+export interface ConsultantResourcesDiscoverEvent {
+	type: "resources_discover";
+	cwd: string;
+	reason: string;
+}
+
+/** Paths Pi loads from disk. Both are directories. */
+export interface ConsultantResourcesDiscoverResult {
+	skillPaths?: string[];
+	promptPaths?: string[];
+}
+
 /** The extension API methods this harness calls. */
 export interface ConsultantExtensionApi {
 	registerCommand(
@@ -134,6 +161,13 @@ export interface ConsultantExtensionApi {
 	on(
 		event: "before_agent_start",
 		handler: (event: ConsultantBeforeAgentEvent, ctx: ConsultantExtensionContext) => Promise<void> | void,
+	): () => void;
+	on(
+		event: "resources_discover",
+		handler: (
+			event: ConsultantResourcesDiscoverEvent,
+			ctx: ConsultantExtensionContext,
+		) => ConsultantResourcesDiscoverResult | Promise<ConsultantResourcesDiscoverResult | undefined> | undefined,
 	): () => void;
 }
 
@@ -162,6 +196,10 @@ export function createConsultantExtension(): (pi: ConsultantExtensionApi) => voi
 			const text = renderActiveContext(ctx.cwd, state);
 			if (text === undefined) return;
 			event.systemPromptOptions.sections[CONSULTANT_CONTEXT_SECTION] = text;
+		});
+		pi.on("resources_discover", () => {
+			const resources = consultantResources();
+			return { skillPaths: resources.skillPaths, promptPaths: resources.promptPaths };
 		});
 
 		pi.registerCommand(CONSULTANT_STATUS_COMMAND, {
@@ -252,7 +290,76 @@ export function createConsultantExtension(): (pi: ConsultantExtensionApi) => voi
 				}
 			},
 		});
+
+		pi.registerCommand(CONSULTANT_CLIENT_COMMAND, {
+			description: "Create a client, log a meeting, or print a pre-meeting brief",
+			getArgumentCompletions: (prefix) => {
+				const slugs = workspaceRoot === undefined ? [] : workspaceSlugs(workspaceRoot).clients;
+				return completeClientArguments(prefix, slugs);
+			},
+			handler: async (args, ctx) => {
+				workspaceRoot = ctx.cwd;
+				present(pi, ctx, state, runClientCommand(ctx.cwd, state, args), (next) => {
+					state = next;
+				});
+			},
+		});
+
+		pi.registerCommand(CONSULTANT_OPP_COMMAND, {
+			description: "Create an opportunity or score it with MEDDPICC",
+			getArgumentCompletions: (prefix) => {
+				const slugs =
+					workspaceRoot === undefined ? { clients: [], opportunities: [] } : workspaceSlugs(workspaceRoot);
+				return completeOpportunityArguments(prefix, slugs);
+			},
+			handler: async (args, ctx) => {
+				workspaceRoot = ctx.cwd;
+				present(pi, ctx, state, runOpportunityCommand(ctx.cwd, state, args), (next) => {
+					state = next;
+				});
+			},
+		});
+
+		pi.registerCommand(CONSULTANT_PIPELINE_COMMAND, {
+			description: "Show opportunities, MEDDPICC readiness, gaps, and next actions",
+			handler: async (args, ctx) => {
+				workspaceRoot = ctx.cwd;
+				present(pi, ctx, state, runPipelineCommand(ctx.cwd, args), (next) => {
+					state = next;
+				});
+			},
+		});
 	};
+}
+
+function present(
+	pi: ConsultantExtensionApi,
+	ctx: ConsultantCommandContext,
+	state: ActiveContextState,
+	outcome: CommandOutcome,
+	assign: (state: ActiveContextState) => void,
+): void {
+	switch (outcome.kind) {
+		case "show":
+			publish(ctx, state);
+			tell(ctx, outcome.message, outcome.level);
+			return;
+		case "select-client":
+		case "select-opportunity": {
+			const result =
+				outcome.kind === "select-client"
+					? selectClient(ctx.cwd, state, outcome.slug)
+					: selectOpportunity(ctx.cwd, state, outcome.slug);
+			if (result.kind === "rejected") {
+				publish(ctx, state);
+				tell(ctx, `${outcome.message}\n${result.message}`, "warning");
+				return;
+			}
+			const info = [outcome.message, result.change.info].filter((line) => line.length > 0).join("\n");
+			apply(pi, ctx, { ...result.change, info }, assign);
+			return;
+		}
+	}
 }
 
 function apply(

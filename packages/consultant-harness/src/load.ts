@@ -65,6 +65,29 @@ export function listOpportunitySlugs(root: string): string[] {
 	return listSlugs(root, "opportunity");
 }
 
+/** Readable opportunities, plus one line for each file that could not be used. */
+export function loadOpportunities(root: string): { records: OpportunityDocument[]; problems: string[] } {
+	const records: OpportunityDocument[] = [];
+	const problems: string[] = [];
+	let paths: string[];
+	try {
+		paths = listRecordFiles(root, "opportunity");
+	} catch (error) {
+		problems.push(`opportunities: ${error instanceof Error ? error.message : "could not read directory"}`);
+		return { records, problems };
+	}
+	for (const path of paths) {
+		const loaded = readCounted(root, path);
+		if (loaded.kind === "ok" && loaded.document.kind === "opportunity") {
+			records.push(loaded.document);
+			continue;
+		}
+		const message = loaded.kind === "ok" ? "expected an opportunity record" : loaded.message;
+		problems.push(`${path}: ${message}`);
+	}
+	return { records, problems };
+}
+
 /** Count records that parse, and list files or directories that do not. */
 export function summarizeWorkspace(root: string): WorkspaceSummary {
 	const summary: WorkspaceSummary = { clients: 0, opportunities: 0, proposals: 0, unreadable: [] };

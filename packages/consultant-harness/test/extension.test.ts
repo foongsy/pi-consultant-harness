@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+	CONSULTANT_CLIENT_COMMAND,
 	CONSULTANT_CONTEXT_COMMAND,
+	CONSULTANT_OPP_COMMAND,
+	CONSULTANT_PIPELINE_COMMAND,
 	CONSULTANT_STATUS_COMMAND,
 	CONSULTANT_STATUS_ENTRY,
 	CONSULTANT_STATUS_KEY,
@@ -49,7 +52,14 @@ describe("consultant harness smoke command", () => {
 			},
 		};
 		createConsultantExtension()(pi);
-		expect(entries).toEqual([CONSULTANT_STATUS_COMMAND, CONSULTANT_CONTEXT_COMMAND, CONSULTANT_WORKSPACE_COMMAND]);
+		expect(entries).toEqual([
+			CONSULTANT_STATUS_COMMAND,
+			CONSULTANT_CONTEXT_COMMAND,
+			CONSULTANT_WORKSPACE_COMMAND,
+			CONSULTANT_CLIENT_COMMAND,
+			CONSULTANT_OPP_COMMAND,
+			CONSULTANT_PIPELINE_COMMAND,
+		]);
 	});
 
 	it.each(modes)("records a session entry in %s mode and skips UI when hasUI is false", async (mode) => {

@@ -4,10 +4,13 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseClient, serializeClient } from "../src/client.ts";
 import {
+	CONSULTANT_CLIENT_COMMAND,
 	CONSULTANT_CONTEXT_COMMAND,
 	CONSULTANT_CONTEXT_EMPTY_STATUS,
 	CONSULTANT_CONTEXT_ENTRY,
 	CONSULTANT_CONTEXT_SECTION,
+	CONSULTANT_OPP_COMMAND,
+	CONSULTANT_PIPELINE_COMMAND,
 	CONSULTANT_STATUS_COMMAND,
 	CONSULTANT_STATUS_KEY,
 	CONSULTANT_WORKSPACE_COMMAND,
@@ -69,7 +72,7 @@ function install(): {
 			// The overloaded `on` types each handler from its event. This implementation sees the union.
 			if (event === "session_start") hooks.session_start = handler as HookFns["session_start"];
 			else if (event === "session_tree") hooks.session_tree = handler as HookFns["session_tree"];
-			else hooks.before_agent_start = handler as HookFns["before_agent_start"];
+			else if (event === "before_agent_start") hooks.before_agent_start = handler as HookFns["before_agent_start"];
 			return () => {};
 		},
 	};
@@ -146,6 +149,9 @@ describe("/context and /workspace", () => {
 			CONSULTANT_STATUS_COMMAND,
 			CONSULTANT_CONTEXT_COMMAND,
 			CONSULTANT_WORKSPACE_COMMAND,
+			CONSULTANT_CLIENT_COMMAND,
+			CONSULTANT_OPP_COMMAND,
+			CONSULTANT_PIPELINE_COMMAND,
 		]);
 		const context = installed.commands.get(CONSULTANT_CONTEXT_COMMAND);
 		const workspaceCommand = installed.commands.get(CONSULTANT_WORKSPACE_COMMAND);
