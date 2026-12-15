@@ -6,7 +6,9 @@ The client screen creates a client and stakeholders, appends a discovery note wi
 
 The opportunity screen creates an opportunity linked to a client and updates consulting MEDDPICC fields (the eight elements, scores, evidence, and gaps). The pipeline screen lists every opportunity. Those calls use `runOpportunityCommand` and `runPipelineCommand`. They are not sent through the Pi session or a model.
 
-The assistant pane, proposal screens, and Electron are later work.
+The proposal screen drafts a proposal from the selected client and opportunity, reviews it, and exports Markdown and HTML. Draft calls `buildProposalDocument`, review calls `reviewProposal`, and export calls `writeProposalExport`. An existing proposal is kept unless Replace the six sections is checked. Findings are written only by Write findings into the proposal. Export leaves out frontmatter and review notes unless Include review notes is checked. The HTML export is one file, with escaped text and an inline stylesheet. These calls are not sent through the Pi session or a model.
+
+The assistant pane and Electron are later work.
 
 ## Start
 
@@ -19,7 +21,7 @@ npm start --workspace @earendil-works/pi-consultant-ui
 
 The command starts the host on `http://127.0.0.1:5180/` and opens that URL in a browser. The host creates an in-memory Pi session from `@earendil-works/pi-coding-agent` in this repo and loads `builtin:consultant`. `GET /api/session` reports the resolved SDK path and the consultant commands.
 
-`POST /api/clients` writes `clients/<slug>.md`. `POST /api/clients/<slug>/log` appends a meeting. `POST /api/clients/<slug>/brief` returns the pre-meeting brief and the file text. `GET /api/clients` lists client slugs. `POST /api/opportunities` writes `opportunities/<slug>.md`. `POST /api/opportunities/<slug>/qualify` updates MEDDPICC fields and returns scores, gaps, and readiness. `GET /api/pipeline` returns the pipeline command text. The response fields are `through: "harness"` and `modelCalled: false`.
+`POST /api/clients` writes `clients/<slug>.md`. `POST /api/clients/<slug>/log` appends a meeting. `POST /api/clients/<slug>/brief` returns the pre-meeting brief and the file text. `GET /api/clients` lists client slugs. `POST /api/opportunities` writes `opportunities/<slug>.md`. `POST /api/opportunities/<slug>/qualify` updates MEDDPICC fields and returns scores, gaps, and readiness. `GET /api/pipeline` returns the pipeline command text. `GET /api/proposals` lists proposals and opportunities. `POST /api/proposals` writes `proposals/<slug>.md` from the selected client and opportunity. `POST /api/proposals/<slug>/review` returns findings and, when `write` is true, stores them in Review & Red Team. `POST /api/proposals/<slug>/export` writes Markdown, HTML, or both. Omitted export format is Markdown. Review notes stay out of the export unless `includeReview` is true. The response fields are `through: "harness"` and `modelCalled: false`.
 
 The fork SDK reads the generated model catalog at `packages/ai/src/providers/data/`, which is gitignored. When that catalog is missing, the start command hydrates the revision pinned in `nix/model-catalog.json`. That is the catalog this checkout typechecks against. `npm run hydrate:model-data` fetches live provider lists instead, and those lists can move model ids the tests still name.
 
