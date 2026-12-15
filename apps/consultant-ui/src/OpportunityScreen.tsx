@@ -38,7 +38,15 @@ interface ElementUpdate {
 	gaps?: string[];
 }
 
-export function OpportunityScreen({ active, preferredClient }: { active: boolean; preferredClient?: string }) {
+export function OpportunityScreen({
+	active,
+	preferredClient,
+	onSelected,
+}: {
+	active: boolean;
+	preferredClient?: string;
+	onSelected?: (slug: string) => void;
+}) {
 	const [clients, setClients] = useState<ClientOption[]>([]);
 	const [slug, setSlug] = useState("");
 	const [title, setTitle] = useState("");
@@ -159,6 +167,7 @@ export function OpportunityScreen({ active, preferredClient }: { active: boolean
 		setQualification(payload.qualification);
 		setEditors(editorsFrom(payload.qualification));
 		setOpenSlug(slugUsed);
+		onSelected?.(payload.qualification.id);
 	}
 
 	const gaps = qualification?.elements.filter((element) => element.question !== undefined) ?? [];

@@ -2,14 +2,16 @@ import { useEffect, useState } from "react";
 import { ClientScreen } from "@/ClientScreen";
 import { OpportunityScreen } from "@/OpportunityScreen";
 import { PipelineScreen } from "@/PipelineScreen";
+import { ProposalScreen } from "@/ProposalScreen";
 import { Button } from "@/components/ui/button";
 
-type Screen = "clients" | "opportunity" | "pipeline";
+type Screen = "clients" | "opportunity" | "pipeline" | "proposal";
 
 const SCREENS: { id: Screen; label: string }[] = [
 	{ id: "clients", label: "Clients" },
 	{ id: "opportunity", label: "Opportunity" },
 	{ id: "pipeline", label: "Pipeline" },
+	{ id: "proposal", label: "Proposal" },
 ];
 
 interface SessionStatus {
@@ -25,6 +27,7 @@ export function App() {
 	const [error, setError] = useState<string | undefined>(undefined);
 	const [screen, setScreen] = useState<Screen>("clients");
 	const [clientSlug, setClientSlug] = useState<string | undefined>(undefined);
+	const [opportunitySlug, setOpportunitySlug] = useState<string | undefined>(undefined);
 
 	async function loadSession(): Promise<void> {
 		setError(undefined);
@@ -80,10 +83,21 @@ export function App() {
 				<ClientScreen onCreated={setClientSlug} />
 			</div>
 			<div className={screen === "opportunity" ? "" : "hidden"}>
-				<OpportunityScreen active={screen === "opportunity"} preferredClient={clientSlug} />
+				<OpportunityScreen
+					active={screen === "opportunity"}
+					preferredClient={clientSlug}
+					onSelected={setOpportunitySlug}
+				/>
 			</div>
 			<div className={screen === "pipeline" ? "" : "hidden"}>
 				<PipelineScreen active={screen === "pipeline"} />
+			</div>
+			<div className={screen === "proposal" ? "" : "hidden"}>
+				<ProposalScreen
+					active={screen === "proposal"}
+					preferredClient={clientSlug}
+					preferredOpportunity={opportunitySlug}
+				/>
 			</div>
 		</main>
 	);

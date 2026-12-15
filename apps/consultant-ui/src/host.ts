@@ -1,4 +1,4 @@
-/** JSON the local host returns for client, opportunity, and pipeline routes. The body is wire input. */
+/** JSON the local host returns for client, opportunity, pipeline, and proposal routes. The body is wire input. */
 
 export interface HostPayload {
 	ok: boolean;
@@ -10,6 +10,11 @@ export interface HostPayload {
 	pipeline?: string;
 	clients?: { slug: string; name: string }[];
 	qualification?: QualificationPayload;
+	proposal?: ProposalPayload;
+	review?: string;
+	exports?: ProposalExportFile[];
+	proposals?: ProposalListItem[];
+	opportunities?: OpportunityListItem[];
 }
 
 export interface QualificationPayload {
@@ -24,6 +29,36 @@ export interface QualificationPayload {
 	percent: number;
 	readiness: string;
 	elements: QualificationElementPayload[];
+}
+
+export interface ProposalPayload {
+	id: string;
+	title: string;
+	clientId: string;
+	opportunityId: string;
+	status: string;
+	version: string;
+	preparedBy?: string;
+	updatedAt?: string;
+	requiredSections: { title: string; present: boolean }[];
+}
+
+export interface ProposalExportFile {
+	path: string;
+	text: string;
+}
+
+export interface ProposalListItem {
+	slug: string;
+	title: string;
+	clientId: string;
+	opportunityId: string;
+}
+
+export interface OpportunityListItem {
+	slug: string;
+	title: string;
+	clientId: string;
 }
 
 export interface QualificationElementPayload {

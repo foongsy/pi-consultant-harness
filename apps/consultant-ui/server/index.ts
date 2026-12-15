@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { createServer as createViteServer } from "vite";
 import { type ClientApiResponse, dispatchClientRequest } from "./clients.ts";
 import { dispatchOpportunityRequest, type OpportunityApiResponse } from "./opportunities.ts";
+import { dispatchProposalRequest, type ProposalApiResponse } from "./proposals.ts";
 import { createHostSession, type HostSessionReport } from "./session.ts";
 
 const appRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -60,6 +61,17 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
 		sendJson(response, result.body, result.status);
 		return;
 	}
+	if (path.startsWith("/api/proposals")) {
+		const body = request.method === "GET" || request.method === "HEAD" ? undefined : await readJsonBody(request);
+		const result = dispatchProposalRequest(workspace, request.method ?? "GET", path, body);
+		if (result.kind === "unmatched") {
+			response.statusCode = 404;
+			response.end("Not found");
+			return;
+		}
+		sendJson(response, result.body, result.status);
+		return;
+	}
 	vite.middlewares(request, response, () => {
 		response.statusCode = 404;
 		response.end("Not found");
@@ -74,7 +86,7 @@ server.listen(port, host, () => {
 
 function sendJson(
 	response: ServerResponse,
-	body: HostSessionReport | ClientApiResponse | OpportunityApiResponse,
+	body: HostSessionReport | ClientApiResponse | OpportunityApiResponse | ProposalApiResponse,
 	status = 200,
 ): void {
 	response.statusCode = status;
