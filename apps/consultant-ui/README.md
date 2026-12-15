@@ -8,7 +8,9 @@ The opportunity screen creates an opportunity linked to a client and updates con
 
 The proposal screen drafts a proposal from the selected client and opportunity, reviews it, and exports Markdown and HTML. Draft calls `buildProposalDocument`, review calls `reviewProposal`, and export calls `writeProposalExport`. An existing proposal is kept unless Replace the six sections is checked. Findings are written only by Write findings into the proposal. Export leaves out frontmatter and review notes unless Include review notes is checked. The HTML export is one file, with escaped text and an inline stylesheet. These calls are not sent through the Pi session or a model.
 
-The assistant pane and Electron are later work.
+The assistant pane uses [assistant-ui](https://www.assistant-ui.com/) and streams replies from the same in-memory Pi session. Choosing a client or opportunity runs `/context` on that session, so the next reply sees that record. Those context commands do not call a model. Electron is later work.
+
+Henry's start-and-test notes are in [TESTING.md](TESTING.md).
 
 ## Start
 
@@ -19,7 +21,7 @@ npm install
 npm start --workspace @earendil-works/pi-consultant-ui
 ```
 
-The command starts the host on `http://127.0.0.1:5180/` and opens that URL in a browser. The host creates an in-memory Pi session from `@earendil-works/pi-coding-agent` in this repo and loads `builtin:consultant`. `GET /api/session` reports the resolved SDK path and the consultant commands.
+The command starts the host on `http://127.0.0.1:5180/` and opens that URL in a browser. The host creates an in-memory Pi session from `@earendil-works/pi-coding-agent` in this repo and loads `builtin:consultant`. `GET /api/session` reports the resolved SDK path, the consultant commands, and, when no model can be selected, `modelFallbackMessage`. `POST /api/assistant/context` sets the active client and opportunity. `POST /api/assistant` streams the reply as server-sent events.
 
 `POST /api/clients` writes `clients/<slug>.md`. `POST /api/clients/<slug>/log` appends a meeting. `POST /api/clients/<slug>/brief` returns the pre-meeting brief and the file text. `GET /api/clients` lists client slugs. `POST /api/opportunities` writes `opportunities/<slug>.md`. `POST /api/opportunities/<slug>/qualify` updates MEDDPICC fields and returns scores, gaps, and readiness. `GET /api/pipeline` returns the pipeline command text. `GET /api/proposals` lists proposals and opportunities. `POST /api/proposals` writes `proposals/<slug>.md` from the selected client and opportunity. `POST /api/proposals/<slug>/review` returns findings and, when `write` is true, stores them in Review & Red Team. `POST /api/proposals/<slug>/export` writes Markdown, HTML, or both. Omitted export format is Markdown. Review notes stay out of the export unless `includeReview` is true. The response fields are `through: "harness"` and `modelCalled: false`.
 

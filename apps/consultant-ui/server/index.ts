@@ -2,7 +2,14 @@ import { spawn } from "node:child_process";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import { createServer as createViteServer } from "vite";
+import {
+	createAssistantHost,
+	type AssistantContextResult,
+	parseAssistantPrompt,
+	parseAssistantSelection,
+} from "./assistant.ts";
 import { type ClientApiResponse, dispatchClientRequest } from "./clients.ts";
+import { encodeAssistantSse } from "./events.ts";
 import { dispatchOpportunityRequest, type OpportunityApiResponse } from "./opportunities.ts";
 import { dispatchProposalRequest, type ProposalApiResponse } from "./proposals.ts";
 import { createHostSession, type HostSessionReport } from "./session.ts";
@@ -13,6 +20,7 @@ const host = "127.0.0.1";
 const workspace = process.env.CONSULTANT_WORKSPACE ?? process.cwd();
 
 const { session, report } = await createHostSession(workspace);
+const assistant = createAssistantHost(session);
 console.log(`session created from ${report.sdk.resolved}`);
 console.log(`sdk package root ${report.sdk.packageRoot}`);
 console.log(`consultant layer ${report.consultant.extension} loaded`);
@@ -37,6 +45,27 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
 	const path = request.url?.split("?")[0] ?? "/";
 	if (path === "/api/session" && request.method === "GET") {
 		sendJson(response, report);
+		return;
+	}
+	if (path === "/api/assistant/context" && request.method === "GET") {
+		const body = await assistant.run(() => Promise.resolve(assistant.readContext()));
+		sendJson(response, body, body.ok ? 200 : 400);
+		return;
+	}
+	if (path === "/api/assistant/context" && request.method === "POST") {
+		// `destroyed` is true after the body is consumed, including a request the client
+		// did not cancel. `aborted` is the client disconnect.
+		const clientGone = watchClientAbort(request);
+		const selection = parseAssistantSelection(await readJsonBody(request));
+		const body = await assistant.run(() =>
+			clientGone() ? Promise.resolve(assistant.readContext()) : assistant.syncContext(selection),
+		);
+		if (!clientGone()) sendJson(response, body, body.ok ? 200 : 400);
+		return;
+	}
+	if (path === "/api/assistant" && request.method === "POST") {
+		const prompt = parseAssistantPrompt(await readJsonBody(request));
+		await streamAssistant(request, response, prompt.text, prompt.selection);
 		return;
 	}
 	if (path.startsWith("/api/clients")) {
@@ -84,9 +113,52 @@ server.listen(port, host, () => {
 	openBrowser(url);
 });
 
+async function streamAssistant(
+	request: IncomingMessage,
+	response: ServerResponse,
+	text: string,
+	selection: ReturnType<typeof parseAssistantSelection>,
+): Promise<void> {
+	const controller = new AbortController();
+	let finished = false;
+	response.on("close", () => {
+		if (!finished) controller.abort();
+	});
+	await assistant.run(async () => {
+		const context = await assistant.syncContext(selection);
+		if (context.kind === "rejected") {
+			finished = true;
+			sendJson(response, context, 400);
+			return;
+		}
+		response.writeHead(200, {
+			"content-type": "text/event-stream; charset=utf-8",
+			"cache-control": "no-cache, no-transform",
+		});
+		response.flushHeaders();
+		await assistant.streamReply(
+			text,
+			(event) => {
+				if (!response.writableEnded) response.write(encodeAssistantSse(event));
+			},
+			controller.signal,
+		);
+		finished = true;
+		if (!response.writableEnded) response.end();
+	});
+}
+
+function watchClientAbort(request: IncomingMessage): () => boolean {
+	let aborted = false;
+	request.on("aborted", () => {
+		aborted = true;
+	});
+	return () => aborted;
+}
+
 function sendJson(
 	response: ServerResponse,
-	body: HostSessionReport | ClientApiResponse | OpportunityApiResponse | ProposalApiResponse,
+	body: HostSessionReport | ClientApiResponse | OpportunityApiResponse | ProposalApiResponse | AssistantContextResult,
 	status = 200,
 ): void {
 	response.statusCode = status;

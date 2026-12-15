@@ -26,10 +26,12 @@ export function ProposalScreen({
 	active,
 	preferredClient,
 	preferredOpportunity,
+	onSelection,
 }: {
 	active: boolean;
 	preferredClient?: string;
 	preferredOpportunity?: string;
+	onSelection?: (selection: { client?: string; opportunity?: string }) => void;
 }) {
 	const [clients, setClients] = useState<ClientOption[]>([]);
 	const [opportunities, setOpportunities] = useState<OpportunityListItem[]>([]);
@@ -66,6 +68,19 @@ export function ProposalScreen({
 		if (opportunityTouched) return;
 		if (preferredOpportunity !== undefined && preferredOpportunity !== "") setOpportunity(preferredOpportunity);
 	}, [preferredOpportunity, opportunityTouched]);
+
+	useEffect(() => {
+		if (!active) return;
+		const knownOpportunity = opportunities.find((item) => item.slug === opportunity);
+		if (knownOpportunity !== undefined) {
+			onSelection?.({ client: knownOpportunity.clientId, opportunity: knownOpportunity.slug });
+			return;
+		}
+		const knownClient = clients.some((item) => item.slug === client);
+		if (!knownClient || opportunity.trim() !== "") return;
+		if (!opportunityTouched && preferredOpportunity !== undefined && preferredOpportunity !== "") return;
+		onSelection?.({ client });
+	}, [active, client, clients, onSelection, opportunity, opportunities, opportunityTouched, preferredOpportunity]);
 
 	useEffect(() => {
 		if (!active) return;
@@ -193,6 +208,7 @@ export function ProposalScreen({
 		if (payload.markdown !== undefined) setMarkdown(payload.markdown);
 		setProposal(payload.proposal);
 		setOpenSlug(payload.proposal.id);
+		onSelection?.({ client: payload.proposal.clientId, opportunity: payload.proposal.opportunityId });
 		return true;
 	}
 

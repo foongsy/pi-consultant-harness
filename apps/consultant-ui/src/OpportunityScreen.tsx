@@ -45,7 +45,7 @@ export function OpportunityScreen({
 }: {
 	active: boolean;
 	preferredClient?: string;
-	onSelected?: (slug: string) => void;
+	onSelected?: (slug: string, clientId: string) => void;
 }) {
 	const [clients, setClients] = useState<ClientOption[]>([]);
 	const [slug, setSlug] = useState("");
@@ -167,7 +167,7 @@ export function OpportunityScreen({
 		setQualification(payload.qualification);
 		setEditors(editorsFrom(payload.qualification));
 		setOpenSlug(slugUsed);
-		onSelected?.(payload.qualification.id);
+		onSelected?.(payload.qualification.id, payload.qualification.clientId);
 	}
 
 	const gaps = qualification?.elements.filter((element) => element.question !== undefined) ?? [];

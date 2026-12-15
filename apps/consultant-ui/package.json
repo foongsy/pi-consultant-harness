@@ -10,6 +10,7 @@
 		"test": "vitest --run"
 	},
 	"dependencies": {
+		"@assistant-ui/react": "0.15.40",
 		"@earendil-works/pi-coding-agent": "1.10.0",
 		"@earendil-works/pi-consultant-harness": "1.10.0",
 		"@tailwindcss/vite": "4.3.5",

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { CONSULTANT_EXTENSION_NAME, createConsultantExtension } from "@earendil-works/pi-consultant-harness";
 import {
 	type AgentSession,
+	type CreateAgentSessionOptions,
 	createAgentSession,
 	DefaultResourceLoader,
 	SessionManager,
@@ -22,11 +23,21 @@ export interface HostSessionReport {
 		loaded: true;
 		commands: string[];
 	};
+	model?: { provider: string; id: string };
 	modelFallbackMessage?: string;
 }
 
+/** Optional model override. The running host leaves this unset and uses Pi's usual resolution. */
+export interface HostSessionOptions {
+	model?: CreateAgentSessionOptions["model"];
+	modelRuntime?: CreateAgentSessionOptions["modelRuntime"];
+}
+
 /** Create an in-memory Pi session from this repo's SDK and load `builtin:consultant` on it. */
-export async function createHostSession(workspace: string): Promise<{
+export async function createHostSession(
+	workspace: string,
+	options?: HostSessionOptions,
+): Promise<{
 	session: AgentSession;
 	report: HostSessionReport;
 }> {
@@ -50,6 +61,8 @@ export async function createHostSession(workspace: string): Promise<{
 		resourceLoader,
 		sessionManager: SessionManager.inMemory(workspace),
 		noTools: "all",
+		...(options?.model !== undefined ? { model: options.model } : {}),
+		...(options?.modelRuntime !== undefined ? { modelRuntime: options.modelRuntime } : {}),
 	});
 	try {
 		await session.bindExtensions({ mode: "rpc" });
@@ -66,6 +79,7 @@ export async function createHostSession(workspace: string): Promise<{
 		throw new Error(details.length > 0 ? details : `Consultant extension ${extension} did not load.`);
 	}
 
+	const model = configuredModel(session.model);
 	return {
 		session,
 		report: {
@@ -76,9 +90,21 @@ export async function createHostSession(workspace: string): Promise<{
 				loaded: true,
 				commands: [...consultant.commands.keys()].sort(),
 			},
-			...(modelFallbackMessage ? { modelFallbackMessage } : {}),
+			...(model !== undefined ? { model } : {}),
+			...(modelFallbackMessage !== undefined ? { modelFallbackMessage } : {}),
 		},
 	};
+}
+
+/**
+ * The agent uses a placeholder `unknown/unknown` model when none was selected.
+ * That is not a model the pane can call.
+ */
+function configuredModel(
+	model: { provider: string; id: string } | undefined,
+): { provider: string; id: string } | undefined {
+	if (model === undefined || (model.provider === "unknown" && model.id === "unknown")) return undefined;
+	return { provider: model.provider, id: model.id };
 }
 
 /** Where this process loaded `@earendil-works/pi-coding-agent` from. `packageRoot` is the repo package. */

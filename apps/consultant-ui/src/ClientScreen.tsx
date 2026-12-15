@@ -58,7 +58,7 @@ function emptyAction(): ActionRow {
 	return { key: nextKey(), text: "", owner: "", due: "", status: "open" };
 }
 
-export function ClientScreen({ onCreated }: { onCreated?: (slug: string) => void }) {
+export function ClientScreen({ onSelected }: { onSelected?: (slug: string) => void }) {
 	const [slug, setSlug] = useState("");
 	const [name, setName] = useState("");
 	const [industry, setIndustry] = useState("");
@@ -100,7 +100,6 @@ export function ClientScreen({ onCreated }: { onCreated?: (slug: string) => void
 						...(person.notes.trim() !== "" ? { notes: person.notes } : {}),
 					})),
 			});
-			if (payload.ok) onCreated?.(slug.trim());
 			applyResult(payload, slug.trim());
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : "The client could not be saved.");
@@ -166,6 +165,7 @@ export function ClientScreen({ onCreated }: { onCreated?: (slug: string) => void
 		if (payload.markdown !== undefined) setMarkdown(payload.markdown);
 		if (payload.brief !== undefined) setBrief(payload.brief);
 		setActiveSlug(slugUsed);
+		onSelected?.(slugUsed);
 	}
 
 	return (

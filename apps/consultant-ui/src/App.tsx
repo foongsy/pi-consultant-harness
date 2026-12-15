@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { AssistantPane } from "@/AssistantPane";
 import { ClientScreen } from "@/ClientScreen";
 import { OpportunityScreen } from "@/OpportunityScreen";
 import { PipelineScreen } from "@/PipelineScreen";
@@ -26,8 +27,23 @@ export function App() {
 	const [status, setStatus] = useState<SessionStatus | undefined>(undefined);
 	const [error, setError] = useState<string | undefined>(undefined);
 	const [screen, setScreen] = useState<Screen>("clients");
-	const [clientSlug, setClientSlug] = useState<string | undefined>(undefined);
-	const [opportunitySlug, setOpportunitySlug] = useState<string | undefined>(undefined);
+	const [selection, setSelection] = useState<{ client?: string; opportunity?: string }>({});
+
+	const selectClient = useCallback((slug: string) => {
+		setSelection((current) => (current.client === slug ? current : { client: slug }));
+	}, []);
+
+	const selectOpportunity = useCallback((slug: string, clientId: string) => {
+		setSelection((current) =>
+			current.client === clientId && current.opportunity === slug ? current : { client: clientId, opportunity: slug },
+		);
+	}, []);
+
+	const selectContext = useCallback((next: { client?: string; opportunity?: string }) => {
+		setSelection((current) =>
+			current.client === next.client && current.opportunity === next.opportunity ? current : next,
+		);
+	}, []);
 
 	async function loadSession(): Promise<void> {
 		setError(undefined);
@@ -48,7 +64,7 @@ export function App() {
 	const commandCount = status?.consultant?.commands.length;
 
 	return (
-		<main className="mx-auto flex min-h-svh max-w-6xl flex-col gap-10 px-6 py-10">
+		<main className="mx-auto flex min-h-svh max-w-[90rem] flex-col gap-10 px-6 py-10">
 			<div className="flex flex-col gap-4">
 				<div>
 					<p className="text-sm text-muted-foreground">Local consultant</p>
@@ -79,25 +95,31 @@ export function App() {
 					))}
 				</div>
 			</div>
-			<div className={screen === "clients" ? "" : "hidden"}>
-				<ClientScreen onCreated={setClientSlug} />
-			</div>
-			<div className={screen === "opportunity" ? "" : "hidden"}>
-				<OpportunityScreen
-					active={screen === "opportunity"}
-					preferredClient={clientSlug}
-					onSelected={setOpportunitySlug}
-				/>
-			</div>
-			<div className={screen === "pipeline" ? "" : "hidden"}>
-				<PipelineScreen active={screen === "pipeline"} />
-			</div>
-			<div className={screen === "proposal" ? "" : "hidden"}>
-				<ProposalScreen
-					active={screen === "proposal"}
-					preferredClient={clientSlug}
-					preferredOpportunity={opportunitySlug}
-				/>
+			<div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+				<div>
+					<div className={screen === "clients" ? "" : "hidden"}>
+						<ClientScreen onSelected={selectClient} />
+					</div>
+					<div className={screen === "opportunity" ? "" : "hidden"}>
+						<OpportunityScreen
+							active={screen === "opportunity"}
+							preferredClient={selection.client}
+							onSelected={selectOpportunity}
+						/>
+					</div>
+					<div className={screen === "pipeline" ? "" : "hidden"}>
+						<PipelineScreen active={screen === "pipeline"} />
+					</div>
+					<div className={screen === "proposal" ? "" : "hidden"}>
+						<ProposalScreen
+							active={screen === "proposal"}
+							preferredClient={selection.client}
+							preferredOpportunity={selection.opportunity}
+							onSelection={selectContext}
+						/>
+					</div>
+				</div>
+				<AssistantPane client={selection.client} opportunity={selection.opportunity} />
 			</div>
 		</main>
 	);
