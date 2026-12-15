@@ -2,7 +2,9 @@
 
 Local web app for the consultant harness. This is the Phase 1 shell: a React + Vite page, shadcn/ui, and a Node host. The host imports the Pi SDK from this fork and creates a session with the consultant layer loaded.
 
-Domain screens, the assistant pane, and Electron are later work.
+The client screen creates a client and stakeholders, appends a discovery note with action items, and generates a pre-meeting brief. Those writes call `runClientCommand` in `@earendil-works/pi-consultant-harness`. They are not sent through the Pi session or a model.
+
+The assistant pane and Electron are later work.
 
 ## Start
 
@@ -14,6 +16,8 @@ npm start --workspace @earendil-works/pi-consultant-ui
 ```
 
 The command starts the host on `http://127.0.0.1:5180/` and opens that URL in a browser. The host creates an in-memory Pi session from `@earendil-works/pi-coding-agent` in this repo and loads `builtin:consultant`. `GET /api/session` reports the resolved SDK path and the consultant commands.
+
+`POST /api/clients` writes `clients/<slug>.md`. `POST /api/clients/<slug>/log` appends a meeting. `POST /api/clients/<slug>/brief` returns the pre-meeting brief and the file text. The response field `modelCalled` is false.
 
 The fork SDK reads the generated model catalog at `packages/ai/src/providers/data/`, which is gitignored. When that catalog is missing, the start command hydrates the revision pinned in `nix/model-catalog.json`. That is the catalog this checkout typechecks against. `npm run hydrate:model-data` fetches live provider lists instead, and those lists can move model ids the tests still name.
 

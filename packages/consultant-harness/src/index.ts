@@ -23,6 +23,7 @@ export {
 	STANCES,
 	serializeClient,
 } from "./client.ts";
+export { runClientCommand } from "./client-command.ts";
 export type { ActiveContextState, ContextCommand, ContextCompletion, WorkspaceCommand } from "./context.ts";
 export {
 	CONSULTANT_CONTEXT_EMPTY_STATUS,
@@ -97,6 +98,7 @@ export {
 	serializeOpportunity,
 	withMeddpiccField,
 } from "./opportunity.ts";
+export type { CommandOutcome } from "./outcome.ts";
 export { PIPELINE_COMMAND_USAGE, renderPipeline, runPipelineCommand } from "./pipeline.ts";
 export type { ProposalDocument, ProposalSectionTitle, ProposalStatus } from "./proposal.ts";
 export {

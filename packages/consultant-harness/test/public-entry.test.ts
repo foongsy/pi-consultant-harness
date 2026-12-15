@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -15,6 +15,7 @@ import {
 	renderProposalHtml,
 	renderProposalMarkdown,
 	reviewProposal,
+	runClientCommand,
 	runPipelineCommand,
 	scaffoldWorkspace,
 	withProposalReview,
@@ -97,5 +98,65 @@ describe("public pipeline and proposal entry", () => {
 		expect(written.ok).toBe(true);
 		if (!written.ok) return;
 		expect(written.paths).toHaveLength(1);
+	});
+});
+
+describe("public client entry", () => {
+	it("creates a client, logs a discovery note, and renders a brief", () => {
+		const root = mkdtempSync(join(tmpdir(), "consultant-public-client-"));
+		roots.push(root);
+		scaffoldWorkspace(root);
+
+		const created = runClientCommand(
+			root,
+			{},
+			[
+				"new northwind",
+				'--name "Northwind Transit"',
+				"--industry Transit",
+				"--website https://northwind.example",
+				'--context "Regional rail operator"',
+				'--stakeholder "Mina Cho|COO|high|champion|Owns the operating case"',
+			].join(" "),
+		);
+		expect(created.kind).toBe("show");
+		if (created.kind !== "show") return;
+		expect(created.level).toBe("info");
+
+		const logged = runClientCommand(
+			root,
+			{ client: "northwind" },
+			[
+				"log",
+				"--at 2026-05-04T15:00:00Z",
+				'--title "Discovery call"',
+				"--kind call",
+				'--attendee "Mina Cho"',
+				'--notes "Crew rostering still takes a weekend after each timetable change."',
+				'--action "Send the rostering baseline|Mina Cho|2026-05-11|open"',
+			].join(" "),
+		);
+		expect(logged.kind).toBe("show");
+		if (logged.kind !== "show") return;
+		expect(logged.level).toBe("info");
+
+		const brief = runClientCommand(root, { client: "northwind" }, "brief northwind");
+		expect(brief.kind).toBe("show");
+		if (brief.kind !== "show") return;
+		expect(brief.level).toBe("info");
+		expect(brief.message).toContain("Northwind Transit");
+		expect(brief.message).toContain("Mina Cho");
+		expect(brief.message).toContain("Send the rostering baseline");
+
+		const markdown = readFileSync(join(root, "clients", "northwind.md"), "utf8");
+		expect(markdown).toContain("command:/client new");
+		expect(markdown).toContain("name: Mina Cho");
+		expect(markdown).toContain("title: Discovery call");
+		expect(markdown).toContain("text: Send the rostering baseline");
+		const record = readRecordFile(root, "clients/northwind.md");
+		expect(record.ok).toBe(true);
+		if (!record.ok || record.value.kind !== "client") return;
+		expect(record.value.stakeholders?.[0]?.role).toBe("COO");
+		expect(record.value.meetings?.[0]?.actionItems?.[0]?.status).toBe("open");
 	});
 });

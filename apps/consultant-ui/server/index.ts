@@ -1,7 +1,8 @@
 import { spawn } from "node:child_process";
-import { createServer, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import { createServer as createViteServer } from "vite";
+import { type ClientApiResponse, dispatchClientRequest } from "./clients.ts";
 import { createHostSession, type HostSessionReport } from "./session.ts";
 
 const appRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -23,16 +24,35 @@ const vite = await createViteServer({
 });
 
 const server = createServer((request, response) => {
+	void route(request, response).catch((error: unknown) => {
+		if (response.headersSent) return;
+		const message = error instanceof Error ? error.message : "The request could not be read.";
+		sendJson(response, { ok: false, level: "warning", message, through: "harness", modelCalled: false }, 400);
+	});
+});
+
+async function route(request: IncomingMessage, response: ServerResponse): Promise<void> {
 	const path = request.url?.split("?")[0] ?? "/";
-	if (path === "/api/session") {
+	if (path === "/api/session" && request.method === "GET") {
 		sendJson(response, report);
+		return;
+	}
+	if (path.startsWith("/api/clients")) {
+		const body = request.method === "GET" || request.method === "HEAD" ? undefined : await readJsonBody(request);
+		const result = dispatchClientRequest(workspace, request.method ?? "GET", path, body);
+		if (result.kind === "unmatched") {
+			response.statusCode = 404;
+			response.end("Not found");
+			return;
+		}
+		sendJson(response, result.body, result.status);
 		return;
 	}
 	vite.middlewares(request, response, () => {
 		response.statusCode = 404;
 		response.end("Not found");
 	});
-});
+}
 
 server.listen(port, host, () => {
 	const url = `http://${host}:${port}/`;
@@ -40,10 +60,40 @@ server.listen(port, host, () => {
 	openBrowser(url);
 });
 
-function sendJson(response: ServerResponse, body: HostSessionReport): void {
-	response.statusCode = 200;
+function sendJson(response: ServerResponse, body: HostSessionReport | ClientApiResponse, status = 200): void {
+	response.statusCode = status;
 	response.setHeader("content-type", "application/json; charset=utf-8");
 	response.end(JSON.stringify(body));
+}
+
+function readJsonBody(request: IncomingMessage): Promise<unknown> {
+	return new Promise((resolve, reject) => {
+		const chunks: Buffer[] = [];
+		let size = 0;
+		request.on("data", (chunk: Buffer) => {
+			size += chunk.length;
+			if (size > 1_000_000) {
+				reject(new Error("Request body is too large."));
+				request.destroy();
+				return;
+			}
+			chunks.push(chunk);
+		});
+		request.on("end", () => {
+			const text = Buffer.concat(chunks).toString("utf8");
+			if (text.trim().length === 0) {
+				resolve(undefined);
+				return;
+			}
+			try {
+				const parsed: unknown = JSON.parse(text);
+				resolve(parsed);
+			} catch {
+				reject(new Error("Request body is not JSON."));
+			}
+		});
+		request.on("error", reject);
+	});
 }
 
 function openBrowser(url: string): void {
