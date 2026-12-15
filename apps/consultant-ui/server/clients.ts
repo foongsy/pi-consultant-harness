@@ -1,7 +1,8 @@
 /**
  * Client, stakeholder, discovery-log, and brief requests.
- * Writes go through `runClientCommand` in the consultant harness. This module does not
- * import the coding agent and does not call a model.
+ * Writes go through `runClientCommand` in the consultant harness. Listing reads those
+ * records through the same package. This module does not import the coding agent and
+ * does not call a model.
  */
 
 import { readFileSync } from "node:fs";
@@ -12,8 +13,10 @@ import {
 	type CommandOutcome,
 	INFLUENCE_LEVELS,
 	type Influence,
+	listRecordFiles,
 	MEETING_KINDS,
 	type MeetingKind,
+	readRecordFile,
 	recordRelativePath,
 	runClientCommand,
 	STANCES,
@@ -28,6 +31,7 @@ export interface ClientApiResponse {
 	path?: string;
 	markdown?: string;
 	brief?: string;
+	clients?: { slug: string; name: string }[];
 	through: "harness";
 	modelCalled: false;
 }
@@ -80,6 +84,7 @@ export function dispatchClientRequest(root: string, method: string, path: string
 		if (!parsed.ok) return failure(parsed.message);
 		return createClient(root, parsed.value);
 	}
+	if (method === "GET" && path === "/api/clients") return listClients(root);
 	if (!path.startsWith("/api/clients/")) return { kind: "unmatched" };
 	const match = CLIENT_PATH.exec(path);
 	if (!match) return failure("Client slug must be lowercase letters, numbers, and single hyphens.");
@@ -141,6 +146,27 @@ function applyCommand(root: string, slug: string, args: string, brief: boolean):
 	}
 	if (brief && ok) body.brief = outcome.message;
 	return { kind: "response", status: ok ? 200 : 400, body };
+}
+
+function listClients(root: string): ClientDispatch {
+	const clients: { slug: string; name: string }[] = [];
+	for (const path of listRecordFiles(root, "client")) {
+		const record = readRecordFile(root, path);
+		if (!record.ok || record.value.kind !== "client") continue;
+		clients.push({ slug: record.value.id, name: record.value.name });
+	}
+	return {
+		kind: "response",
+		status: 200,
+		body: {
+			ok: true,
+			level: "info",
+			message: clients.length === 0 ? "No clients." : `Listed ${clients.length} clients.`,
+			clients,
+			through: "harness",
+			modelCalled: false,
+		},
+	};
 }
 
 function readClient(root: string, slug: string): ClientDispatch {

@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 import { ClientScreen } from "@/ClientScreen";
+import { OpportunityScreen } from "@/OpportunityScreen";
+import { PipelineScreen } from "@/PipelineScreen";
 import { Button } from "@/components/ui/button";
+
+type Screen = "clients" | "opportunity" | "pipeline";
+
+const SCREENS: { id: Screen; label: string }[] = [
+	{ id: "clients", label: "Clients" },
+	{ id: "opportunity", label: "Opportunity" },
+	{ id: "pipeline", label: "Pipeline" },
+];
 
 interface SessionStatus {
 	sessionCreated: boolean;
@@ -13,6 +23,8 @@ interface SessionStatus {
 export function App() {
 	const [status, setStatus] = useState<SessionStatus | undefined>(undefined);
 	const [error, setError] = useState<string | undefined>(undefined);
+	const [screen, setScreen] = useState<Screen>("clients");
+	const [clientSlug, setClientSlug] = useState<string | undefined>(undefined);
 
 	async function loadSession(): Promise<void> {
 		setError(undefined);
@@ -50,8 +62,29 @@ export function App() {
 						</p>
 					) : null}
 				</div>
+				<div className="flex flex-wrap gap-2">
+					{SCREENS.map((item) => (
+						<Button
+							key={item.id}
+							type="button"
+							variant={screen === item.id ? "default" : "outline"}
+							aria-pressed={screen === item.id}
+							onClick={() => setScreen(item.id)}
+						>
+							{item.label}
+						</Button>
+					))}
+				</div>
 			</div>
-			<ClientScreen />
+			<div className={screen === "clients" ? "" : "hidden"}>
+				<ClientScreen onCreated={setClientSlug} />
+			</div>
+			<div className={screen === "opportunity" ? "" : "hidden"}>
+				<OpportunityScreen active={screen === "opportunity"} preferredClient={clientSlug} />
+			</div>
+			<div className={screen === "pipeline" ? "" : "hidden"}>
+				<PipelineScreen active={screen === "pipeline"} />
+			</div>
 		</main>
 	);
 }
