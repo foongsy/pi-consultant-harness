@@ -97,6 +97,7 @@ export {
 	serializeOpportunity,
 	withMeddpiccField,
 } from "./opportunity.ts";
+export { PIPELINE_COMMAND_USAGE, renderPipeline, runPipelineCommand } from "./pipeline.ts";
 export type { ProposalDocument, ProposalSectionTitle, ProposalStatus } from "./proposal.ts";
 export {
 	listMissingProposalSections,
@@ -107,6 +108,12 @@ export {
 	proposalReviewNotes,
 	serializeProposal,
 } from "./proposal.ts";
+export type { ProposalDraftInput } from "./proposal-draft.ts";
+export { buildProposalDocument } from "./proposal-draft.ts";
+export type { ProposalExportFormat, ProposalExportScope, ProposalExportWrite } from "./proposal-export.ts";
+export { renderProposalHtml, renderProposalMarkdown, writeProposalExport } from "./proposal-export.ts";
+export type { FindingSeverity, ProposalFinding, ProposalReview, ProposalReviewInput } from "./proposal-review.ts";
+export { formatProposalReview, meddpiccElementLabel, reviewProposal, withProposalReview } from "./proposal-review.ts";
 export type { MeddpiccElementScore, MeddpiccFieldPatch, MeddpiccReadiness, MeddpiccScoreReport } from "./qualify.ts";
 export {
 	applyMeddpiccUpdates,

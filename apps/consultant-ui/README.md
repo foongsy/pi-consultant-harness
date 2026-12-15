@@ -1,0 +1,33 @@
+# Consultant UI
+
+Local web app for the consultant harness. This is the Phase 1 shell: a React + Vite page, shadcn/ui, and a Node host. The host imports the Pi SDK from this fork and creates a session with the consultant layer loaded.
+
+Domain screens, the assistant pane, and Electron are later work.
+
+## Start
+
+From a fresh clone, at the repo root:
+
+```bash
+npm install
+npm start --workspace @earendil-works/pi-consultant-ui
+```
+
+The command starts the host on `http://127.0.0.1:5180/` and opens that URL in a browser. The host creates an in-memory Pi session from `@earendil-works/pi-coding-agent` in this repo and loads `builtin:consultant`. `GET /api/session` reports the resolved SDK path and the consultant commands.
+
+The fork SDK reads the generated model catalog at `packages/ai/src/providers/data/`, which is gitignored. When that catalog is missing, the start command hydrates the revision pinned in `nix/model-catalog.json`. That is the catalog this checkout typechecks against. `npm run hydrate:model-data` fetches live provider lists instead, and those lists can move model ids the tests still name.
+
+| Variable | Effect |
+| --- | --- |
+| `PORT` | Port. Default `5180`. |
+| `CONSULTANT_UI_NO_OPEN=1` | Skip opening a browser. |
+| `CONSULTANT_WORKSPACE` | Session working directory. Default is the current directory (the app directory when started with the command above). |
+
+## Build and test
+
+```bash
+npm run build --workspace @earendil-works/pi-consultant-ui
+npm test --workspace @earendil-works/pi-consultant-ui
+```
+
+`build` typechecks the shell, the host, and the Vite config, then writes the static shell to `dist/`. The host typecheck reads the built declarations of `@earendil-works/pi-coding-agent`, so run `npm run build` at the repo root before building this app. `npm start` does not need that build: it loads the fork SDK from source.
