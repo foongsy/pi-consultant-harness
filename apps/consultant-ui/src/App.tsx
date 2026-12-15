@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ClientScreen } from "@/ClientScreen";
 import { Button } from "@/components/ui/button";
 
 interface SessionStatus {
@@ -32,21 +33,25 @@ export function App() {
 	const commandCount = status?.consultant?.commands.length;
 
 	return (
-		<main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center gap-6 px-6">
-			<div>
-				<p className="text-sm text-muted-foreground">Local consultant</p>
-				<h1 className="text-3xl font-semibold tracking-tight">Consultant</h1>
+		<main className="mx-auto flex min-h-svh max-w-6xl flex-col gap-10 px-6 py-10">
+			<div className="flex flex-col gap-4">
+				<div>
+					<p className="text-sm text-muted-foreground">Local consultant</p>
+					<h1 className="text-3xl font-semibold tracking-tight">Consultant</h1>
+				</div>
+				<div className="flex flex-wrap items-center gap-3">
+					<Button type="button" variant="outline" onClick={() => void loadSession()}>
+						Check session
+					</Button>
+					{error ? <p className="text-sm text-destructive">{error}</p> : null}
+					{status?.sessionCreated && commandCount !== undefined ? (
+						<p className="text-sm">
+							Session ready. {status.consultant?.extension} is loaded with {commandCount} commands.
+						</p>
+					) : null}
+				</div>
 			</div>
-			<p className="text-muted-foreground">The local host is serving this shell.</p>
-			<Button type="button" onClick={() => void loadSession()}>
-				Check session
-			</Button>
-			{error ? <p className="text-sm text-destructive">{error}</p> : null}
-			{status?.sessionCreated && commandCount !== undefined ? (
-				<p className="text-sm">
-					Session ready. {status.consultant?.extension} is loaded with {commandCount} commands.
-				</p>
-			) : null}
+			<ClientScreen />
 		</main>
 	);
 }

@@ -82,6 +82,8 @@ These commands create a second pursuit next to the seed. `/client new --activate
 
 `/client log` and `/opp qualify` append structured fields. Free-text notes are not guessed. `/client-log` and `/meddpicc-qualify` (and `skill:client-log`, `skill:meddpicc-qualify`) turn unstructured notes into those commands.
 
+`runClientCommand` is exported from the package entry. It takes the same argument string as `/client` and writes the record itself. Callers that are not the slash command, including the local consultant UI, use it so the file format stays in this package. The slash command behavior is unchanged.
+
 `/opp qualify` with no `--set` or `--gap` prints the score out of 40, the readiness (`early`, `developing`, or `ready`), and one discovery question per gap. `partial` and `strong` are not gaps.
 
 `/pipeline` lists every opportunity with client, stage, value, readiness, gaps, and the next open action.
