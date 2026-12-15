@@ -98,6 +98,7 @@ export {
 	serializeOpportunity,
 	withMeddpiccField,
 } from "./opportunity.ts";
+export { runOpportunityCommand } from "./opportunity-command.ts";
 export type { CommandOutcome } from "./outcome.ts";
 export { PIPELINE_COMMAND_USAGE, renderPipeline, runPipelineCommand } from "./pipeline.ts";
 export type { ProposalDocument, ProposalSectionTitle, ProposalStatus } from "./proposal.ts";

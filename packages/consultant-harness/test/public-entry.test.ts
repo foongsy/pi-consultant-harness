@@ -16,6 +16,7 @@ import {
 	renderProposalMarkdown,
 	reviewProposal,
 	runClientCommand,
+	runOpportunityCommand,
 	runPipelineCommand,
 	scaffoldWorkspace,
 	withProposalReview,
@@ -158,5 +159,63 @@ describe("public client entry", () => {
 		if (!record.ok || record.value.kind !== "client") return;
 		expect(record.value.stakeholders?.[0]?.role).toBe("COO");
 		expect(record.value.meetings?.[0]?.actionItems?.[0]?.status).toBe("open");
+	});
+});
+
+describe("public opportunity entry", () => {
+	it("creates an opportunity, qualifies MEDDPICC, and lists the pipeline", () => {
+		const root = mkdtempSync(join(tmpdir(), "consultant-public-opp-"));
+		roots.push(root);
+		scaffoldWorkspace(root);
+		runClientCommand(root, {}, 'new northwind --name "Northwind Transit"');
+
+		const created = runOpportunityCommand(
+			root,
+			{},
+			[
+				"new roster",
+				'--title "Crew rostering"',
+				"--client northwind",
+				"--stage discovery",
+				"--value 420000",
+				"--currency USD",
+				"--close 2026-10-15",
+			].join(" "),
+		);
+		expect(created.kind).toBe("show");
+		if (created.kind !== "show") return;
+		expect(created.level).toBe("info");
+
+		const qualified = runOpportunityCommand(
+			root,
+			{},
+			[
+				"qualify roster",
+				'--set "identifyPain|strong|4|Rostering takes a weekend | each timetable change"',
+				'--set "champion|partial|3|Mina Cho is the COO and is sponsoring the case"',
+				'--gap "champion|Access to the signer | still unconfirmed"',
+			].join(" "),
+		);
+		expect(qualified.kind).toBe("show");
+		if (qualified.kind !== "show") return;
+		expect(qualified.level).toBe("info");
+		expect(qualified.message).toContain("Readiness: early");
+		expect(qualified.message).toContain("identifyPain");
+
+		const pipeline = runPipelineCommand(root, "");
+		expect(pipeline.kind).toBe("show");
+		if (pipeline.kind !== "show") return;
+		expect(pipeline.message).toContain("roster");
+		expect(pipeline.message).toContain("northwind (Northwind Transit)");
+		expect(renderPipeline(root)).toBe(pipeline.message);
+
+		const markdown = readFileSync(join(root, "opportunities", "roster.md"), "utf8");
+		expect(markdown).toContain("command:/opp new");
+		const record = readRecordFile(root, "opportunities/roster.md");
+		expect(record.ok).toBe(true);
+		if (!record.ok || record.value.kind !== "opportunity") return;
+		expect(record.value.clientId).toBe("northwind");
+		expect(record.value.meddpicc?.identifyPain?.evidence).toBe("Rostering takes a weekend | each timetable change");
+		expect(record.value.meddpicc?.champion?.gaps).toEqual(["Access to the signer | still unconfirmed"]);
 	});
 });

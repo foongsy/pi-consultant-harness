@@ -84,6 +84,8 @@ These commands create a second pursuit next to the seed. `/client new --activate
 
 `runClientCommand` is exported from the package entry. It takes the same argument string as `/client` and writes the record itself. Callers that are not the slash command, including the local consultant UI, use it so the file format stays in this package. The slash command behavior is unchanged.
 
+`runOpportunityCommand` is exported the same way. It takes the same argument string as `/opp` and writes `opportunities/<slug>.md`. `runPipelineCommand` is the entry `/pipeline` uses. The local consultant UI calls both for the opportunity, MEDDPICC, and pipeline screens. Neither calls a model. Slash-command behavior is unchanged.
+
 `/opp qualify` with no `--set` or `--gap` prints the score out of 40, the readiness (`early`, `developing`, or `ready`), and one discovery question per gap. `partial` and `strong` are not gaps.
 
 `/pipeline` lists every opportunity with client, stage, value, readiness, gaps, and the next open action.

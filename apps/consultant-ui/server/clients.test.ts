@@ -102,6 +102,23 @@ describe("client routes", () => {
 		expect(existsSync(join(root, "clients", "other.md"))).toBe(false);
 	});
 
+	it("lists clients without calling a model", () => {
+		const root = workspace();
+		const empty = dispatchClientRequest(root, "GET", "/api/clients", undefined);
+		expect(empty.kind).toBe("response");
+		if (empty.kind !== "response") return;
+		expect(empty.body.modelCalled).toBe(false);
+		expect(empty.body.clients).toEqual([]);
+
+		dispatchClientRequest(root, "POST", "/api/clients", createBody);
+		const listed = dispatchClientRequest(root, "GET", "/api/clients", undefined);
+		expect(listed.kind).toBe("response");
+		if (listed.kind !== "response") return;
+		expect(listed.body.through).toBe("harness");
+		expect(listed.body.modelCalled).toBe(false);
+		expect(listed.body.clients).toEqual([{ slug: "northwind", name: "Northwind Transit" }]);
+	});
+
 	it("keeps the client writer off the coding agent", () => {
 		const clients = readFileSync(new URL("./clients.ts", import.meta.url), "utf8");
 		expect(clients.includes("@earendil-works/pi-coding-agent")).toBe(false);
